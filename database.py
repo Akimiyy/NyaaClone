@@ -28,6 +28,8 @@ UNSEGMENTED_RE = re.compile(
 
 
 def set_sqlite_pragmas(dbapi_connection, _record):
+    if not isinstance(dbapi_connection, sqlite3.Connection):
+        return
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.execute("PRAGMA synchronous=NORMAL")
@@ -36,6 +38,7 @@ def set_sqlite_pragmas(dbapi_connection, _record):
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA busy_timeout=5000")
     cursor.close()
+
 
 
 def _columns(connection, name):
@@ -99,13 +102,16 @@ def _setup_search(connection):
 
 
 def upgrade_database(path, item_table, dialect):
-    """Bring an older database up to date and report whether FTS5 is available."""
+    """Bring an older SQLite database up to date and report whether FTS5 is available."""
+    if dialect.name != "sqlite":
+        return False
+
     connection = sqlite3.connect(path, timeout=30, isolation_level=None)
     try:
         connection.execute("PRAGMA foreign_keys=OFF")
         connection.execute("BEGIN IMMEDIATE")
         _add_columns(connection)
-        if _columns(connection, "torrent")["user_id"][3]: 
+        if _columns(connection, "torrent")["user_id"][3]:
             _rebuild_items(connection, item_table, dialect)
         for index in item_table.indexes:
             ddl = CreateIndex(index, if_not_exists=True).compile(dialect=dialect)
@@ -115,6 +121,7 @@ def upgrade_database(path, item_table, dialect):
         return fts_enabled
     finally:
         connection.close()
+
 
 
 def parse_terms(search):

@@ -77,13 +77,16 @@ def load_secret_key():
 app = Flask(__name__, instance_path=str(INSTANCE_DIR))
 app.config.update(
     SECRET_KEY=load_secret_key(),
-    SQLALCHEMY_DATABASE_URI=f"sqlite:///{DB_PATH.as_posix()}",
+    SQLALCHEMY_DATABASE_URI=os.environ.get(
+        "DATABASE_URL", f"sqlite:///{DB_PATH.as_posix()}"
+    ),
     MAX_CONTENT_LENGTH=2 * 1024 * 1024,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
     WTF_CSRF_TIME_LIMIT=None,
 )
+
 
 # Only enable behind a reverse proxy that sets these headers itself
 if os.environ.get("TRUST_PROXY") == "1":

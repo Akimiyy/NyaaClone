@@ -180,7 +180,7 @@ def main():
         cutoff = utcnow() - timedelta(minutes=args.max_age)
         rows = (db.session.query(Item.id, Item.info_hash, Item.magnet)
                 .filter(or_(Item.last_scraped.is_(None), Item.last_scraped <= cutoff))
-                .order_by(Item.last_scraped.asc())  
+                .order_by(Item.last_scraped.asc().nulls_first()) 
                 .limit(args.limit).all())
         db.session.remove()
 
