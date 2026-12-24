@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Terms of Use{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">Terms of Use</div>
+  <div class="p-3">
+    <p>Last updated: {{ last_updated }}</p>
+    <p>By using {{ site_name }}, you agree to these terms.</p>
+
+    <h2 class="h5">The service</h2>
+    <p>{{ site_name }} indexes .torrent files, magnet links and descriptive details submitted by users. It does not host the files those torrents point to.</p>
+
+    <h2 class="h5">Your responsibilities</h2>
+    <p>Only upload content you have the right to share. You are responsible for your uploads, comments and downloads, and for following the laws that apply to you.</p>
+
+    <h2 class="h5">Prohibited content</h2>
+    <ul>
+      <li>Content that infringes copyright or other rights</li>
+      <li>Any sexual content involving minors</li>
+      <li>Malware, phishing or deceptive files</li>
+      <li>Private personal information shared without consent</li>
+      <li>Harassment, threats, hate speech or spam</li>
+    </ul>
+
+    <h2 class="h5">Moderation</h2>
+    <p>We may remove torrents or comments, change torrent labels, or ban accounts at our discretion. A "Trusted" label is not a guarantee that a file is safe or lawful.</p>
+
+    <h2 class="h5">No warranty</h2>
+    <p>The service is provided as is, without warranties. To the extent permitted by law, we are not liable for damage arising from its use.</p>
+
+    <h2 class="h5">Changes and contact</h2>
+    <p>We may update these terms. Questions can be sent to <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+  </div>
+</div>
+{% endblock %}

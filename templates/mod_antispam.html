@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Anti-spam{% endblock %}
+{% block content %}
+<div class="panel mb-3">
+  <div class="panel-head">Anonymous uploads</div>
+  <form method="post" action="{{ url_for('toggle_anonymous') }}" class="p-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="enabled" value="{{ '0' if anon_enabled else '1' }}">
+    <span class="me-3">Currently <strong>{{ 'enabled' if anon_enabled else 'paused' }}</strong></span>
+    <button class="btn btn-sm btn-accent">{{ 'Pause' if anon_enabled else 'Enable' }}</button>
+  </form>
+</div>
+
+<div class="panel mb-3">
+  <div class="panel-head">IP bans</div>
+  <div class="p-3">
+    <p class="small">Your address: <code>{{ my_ip }}</code>. Banned addresses can browse but not post.</p>
+    <form method="post" action="{{ url_for('ban_ip') }}" class="row g-2 mb-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-4"><input class="form-control form-control-sm" name="ip" placeholder="IP address" required></div>
+      <div class="col-md-6"><input class="form-control form-control-sm" name="reason" placeholder="Reason" maxlength="200"></div>
+      <div class="col-md-2"><button class="btn btn-sm btn-accent w-100">Ban</button></div>
+    </form>
+    {% for ban in bans %}
+    <form method="post" action="{{ url_for('unban_ip', ban_id=ban.id) }}" class="d-flex gap-2 align-items-center mb-1">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <code>{{ ban.ip }}</code>
+      <span class="small flex-grow-1">{{ ban.reason }}</span>
+      <button class="btn btn-sm btn-outline-secondary">Unban</button>
+    </form>
+    {% else %}
+    <span class="small">No banned addresses.</span>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">Recent activity (kept up to {{ log_days }} days)</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Time</th><th>Type</th><th>User</th><th>IP</th><th></th></tr></thead>
+      <tbody>
+        {% for post in posts %}
+        <tr>
+          <td>{{ post.created_at|localtime }}</td>
+          <td>
+            {% if post.item_id %}<a href="{{ url_for('view', item_id=post.item_id) }}">{{ post.kind }}</a>
+            {% else %}{{ post.kind }}{% endif %}
+          </td>
+          <td>{{ post.username }}</td>
+          <td><code>{{ post.ip }}</code></td>
+          <td class="text-end">
+            <form method="post" action="{{ url_for('ban_ip') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="ip" value="{{ post.ip }}">
+              <button class="btn btn-sm btn-outline-danger">Ban IP</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">No activity yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

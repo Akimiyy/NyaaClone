@@ -3,87 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Torrents{% endblock %} · NyaaClone</title>
-  <link rel="icon" href="data:,">
-  <link rel="alternate" type="application/rss+xml" title="NyaaClone RSS" href="{{ rss_url }}">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <title>{% block title %}Torrents{% endblock %} - {{ site_name }}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="alternate" type="application/rss+xml" title="{{ site_name }} RSS" href="{{ rss_url }}">
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
   <canvas id="sakura" aria-hidden="true"></canvas>
 
-  <nav class="navbar navbar-expand-xl site-nav py-2">
+  <nav class="navbar navbar-expand-xl site-nav mb-3">
     <div class="container-xl">
-      <a class="navbar-brand" href="{{ url_for('index') }}"><i class="bi bi-flower1"></i> NyaaClone</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
-              aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
+      <a class="navbar-brand" href="{{ url_for('index') }}"><i class="bi bi-flower1"></i> {{ site_name }}</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav"
+              aria-controls="main-nav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="collapse navbar-collapse" id="nav">
-        <a class="nav-btn me-3 my-2 my-xl-0" href="{{ url_for('upload') }}"><i class="bi bi-upload"></i> Upload</a>
-        <a class="nav-btn me-3 my-2 my-xl-0" href="{{ rss_url }}" title="RSS feed for the current filters" aria-label="RSS feed"><i class="bi bi-rss"></i></a>
-        {% if g.get('user') and g.user.is_mod %}
-          <a class="nav-btn me-3 my-2 my-xl-0" href="{{ url_for('mod') }}" title="Moderation">
-            <i class="bi bi-shield-check"></i>
-            {% if pending_reports %}<span class="badge text-bg-danger">{{ pending_reports }}</span>{% endif %}
-          </a>
-        {% endif %}
 
-        <form class="input-group input-group-sm flex-grow-1 me-xl-3" action="{{ url_for('index') }}" method="get" role="search">
-          <select class="form-select" name="status" aria-label="Status filter">
-            <option value="">No filter</option>
-            {% for slug, label in statuses.items() %}
-              <option value="{{ slug }}" {% if filters.status == slug %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-          <select class="form-select" name="cat" aria-label="Category">
-            <option value="">All categories</option>
-            {% for slug, label in categories.items() %}
-              <option value="{{ slug }}" {% if filters.cat == slug %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-          <input class="form-control" type="search" name="q" maxlength="200" placeholder="Search torrents"
-                 title='Use -word to exclude and "quotes" for an exact phrase'
-                 value="{{ filters.q or '' }}" aria-label="Search">
-          <button class="btn btn-accent" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+      <div class="collapse navbar-collapse flex-wrap gap-2" id="main-nav">
+        <ul class="navbar-nav flex-row flex-wrap gap-2 me-auto">
+          <li class="nav-item">
+            <a class="nav-link nav-btn" href="{{ url_for('upload') }}"><i class="bi bi-upload"></i> Upload</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-btn" href="{{ rss_url }}" title="RSS feed"><i class="bi bi-rss"></i> RSS</a>
+          </li>
+          {% if g.user and g.user.is_mod %}
+          <li class="nav-item">
+            <a class="nav-link nav-btn" href="{{ url_for('mod') }}">
+              <i class="bi bi-shield-check"></i> Mod
+              {% if pending_reports %}<span class="badge text-bg-danger">{{ pending_reports }}</span>{% endif %}
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-btn" href="{{ url_for('antispam') }}"><i class="bi bi-slash-circle"></i> Anti-spam</a>
+          </li>
+          {% endif %}
+        </ul>
+
+        <form class="d-flex flex-grow-1 my-2 my-xl-0" method="get" action="{{ url_for('index') }}" role="search">
+          <div class="input-group input-group-sm">
+            <select class="form-select flex-grow-0 w-auto" name="status" aria-label="Status">
+              <option value="">All statuses</option>
+              {% for key, label in statuses.items() %}
+              <option value="{{ key }}" {% if filters.status == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <select class="form-select flex-grow-0 w-auto" name="cat" aria-label="Category">
+              <option value="">All categories</option>
+              {% for key, label in categories.items() %}
+              <option value="{{ key }}" {% if filters.cat == key %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <input class="form-control" type="search" name="q" value="{{ filters.q or '' }}"
+                   maxlength="200" placeholder="Search torrents" aria-label="Search torrents">
+            <button class="btn btn-accent" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+          </div>
         </form>
 
-        <div class="nav-tools my-2 my-xl-0">
-          <select id="tz-select" class="form-select form-select-sm tz-select" aria-label="Time zone">
-            <option value="auto">Auto time</option>
+        <div class="nav-tools d-flex flex-wrap align-items-center gap-2">
+          <select class="form-select form-select-sm tz-select" id="tz-select" aria-label="Time zone">
+            <option value="auto" {% if selected_tz == 'auto' %}selected{% endif %}>Auto time zone</option>
             {% for zone, label in timezones.items() %}
-              <option value="{{ zone }}" {% if selected_tz == zone %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ zone }}" {% if selected_tz == zone %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
-          <button type="button" id="petal-toggle" class="nav-btn" aria-pressed="false" title="Toggle petals">
-            <i class="bi bi-flower2"></i> <span class="d-xl-none d-xxl-inline">Petals</span>
+
+          <button class="btn btn-sm btn-outline-secondary nav-btn" type="button" id="petal-toggle">
+            <i class="bi bi-flower2"></i> <span>Petals on</span>
           </button>
-          {% if g.get('user') %}
-            <span class="nav-user" title="{{ g.user.username }}"><i class="bi bi-person"></i> {{ g.user.username }}</span>
-            <a class="nav-btn" href="{{ url_for('logout') }}" title="Log out" aria-label="Log out"><i class="bi bi-box-arrow-right"></i> <span class="d-xl-none d-xxl-inline">Log out</span></a>
+
+          {% if g.user %}
+          <span class="nav-user nav-btn"><i class="bi bi-person"></i> {{ g.user.username }}</span>
+          <a class="nav-link nav-btn" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> Log out</a>
           {% else %}
-            <a class="nav-btn" href="{{ url_for('auth') }}"><i class="bi bi-box-arrow-in-right"></i> Log in</a>
+          <a class="nav-link nav-btn" href="{{ url_for('auth') }}"><i class="bi bi-box-arrow-in-right"></i> Log in</a>
           {% endif %}
         </div>
       </div>
     </div>
   </nav>
 
-  <main class="container-xl py-3">
-    {% for kind, message in get_flashed_messages(with_categories=true) %}
-      <div class="alert alert-{{ kind }} alert-dismissible py-2" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
+  <main class="container-xl flex-grow-1">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible py-2" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
     {% endfor %}
+
     {% block content %}{% endblock %}
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-          integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/sakura.js') }}"></script>
+  <footer class="container-xl text-center small py-3">
+    <a href="{{ url_for('legal.terms') }}">Terms</a> ·
+    <a href="{{ url_for('legal.privacy') }}">Privacy</a> ·
+    <a href="{{ url_for('legal.takedown') }}">Takedown</a> ·
+    <a href="{{ url_for('legal.abuse') }}">Abuse</a>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sakura.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/pow.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

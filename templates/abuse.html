@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Abuse Reports{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">Abuse Reports</div>
+  <div class="p-3">
+    <p>To report a torrent, open its page and use the <strong>Report</strong> button. For comments, accounts or urgent matters, email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> with the page address and a short explanation.</p>
+
+    <h2 class="h5">How reports are handled</h2>
+    <ol>
+      <li>Moderators review the report, giving priority to child safety, threats and malware.</li>
+      <li>They may dismiss it, relabel or remove the content, or ban the account.</li>
+      <li>Serious illegal content may be reported to the relevant authorities.</li>
+    </ol>
+
+    <p>Do not attach or forward illegal material. Send only the page address. If someone is in immediate danger, contact emergency services.</p>
+  </div>
+</div>
+{% endblock %}

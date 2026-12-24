@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">Privacy Policy</div>
+  <div class="p-3">
+    <p>Last updated: {{ last_updated }}</p>
+
+    <h2 class="h5">What we store</h2>
+    <ul>
+      <li>Account details: username and a password hash, never the password itself</li>
+      <li>Uploaded torrents, comments and reports</li>
+      <li>Server logs, which may include your IP address, browser details and requested pages</li>
+    </ul>
+
+    <h2 class="h5">Cookies and local storage</h2>
+    <p>We use a session cookie for sign-in and form security, a time zone cookie, and browser storage for your petal animation setting. We do not use advertising or analytics cookies.</p>
+
+    <h2 class="h5">Third parties</h2>
+    <p>Styles, scripts and icons are loaded from jsDelivr, which receives your IP address when your browser requests them. Our server queries torrent trackers using torrent hashes, not your personal details. When you download a torrent, your BitTorrent client shares your IP address with trackers and peers.</p>
+
+    <h2 class="h5">Why and how long</h2>
+    <p>We use this data to run, secure and moderate the site. We keep it only as long as needed for those purposes or as required by law.</p>
+
+    <h2 class="h5">Your rights</h2>
+    <p>Depending on where you live, you may ask to access, correct or delete your data, object to its use, or complain to your data protection authority. Contact <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+  </div>
+</div>
+{% endblock %}
