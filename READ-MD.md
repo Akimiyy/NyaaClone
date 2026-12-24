@@ -95,10 +95,11 @@ After=network.target
 [Service]
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/nyaaclone
-Environment="PATH=/var/www/nyaaclone/venv/bin"
-Environment="SECRET_KEY=<YOUR_GENERATED_SECRET_KEY>"
-ExecStart=/var/www/nyaaclone/venv/bin/gunicorn --config gunicorn.conf.py app:app
+WorkingDirectory=/opt/nyaaclone
+Environment="PATH=/opt/nyaaclone/venv/bin"
+Environment="TRUST_PROXY=1"
+Environment="COOKIE_SECURE=1"
+ExecStart=/opt/nyaaclone/venv/bin/gunicorn --config gunicorn.conf.py app:app
 Restart=always
 RestartSec=3
 
