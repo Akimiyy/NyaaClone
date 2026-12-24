@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Moderation{% endblock %}
+
+{% block content %}
+{% set here = request.full_path %}
+
+<div class="panel mb-3">
+  <div class="panel-head">Open reports ({{ reports.total }})</div>
+  {% for report in reports.items %}
+    {% set item = report.item %}
+    <div class="comment">
+      <div><a href="{{ url_for('view', item_id=item.id) }}" class="text-break">{{ item.title }}</a></div>
+      <div class="small text-secondary">by {{ item.uploader }} · reported {{ report.created_at|localtime(true) }}</div>
+      <div class="prewrap my-1">{{ report.reason }}</div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{{ url_for('dismiss_report', report_id=report.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ here }}">
+          <button class="btn btn-sm btn-outline-secondary" type="submit">Dismiss</button>
+        </form>
+
+        <form method="post" action="{{ url_for('set_status', item_id=item.id) }}" class="d-flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ here }}">
+          <select class="form-select form-select-sm w-auto" name="status" aria-label="Status">
+            {% for slug, label in statuses.items() %}
+              <option value="{{ slug }}" {% if item.status == slug %}selected{% endif %}
+                      {% if slug == 'trusted' and not item.user_id %}disabled{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-sm btn-outline-secondary" type="submit">Set status</button>
+        </form>
+
+        <form method="post" action="{{ url_for('delete', item_id=item.id) }}"
+              data-confirm="Delete this torrent and all its comments?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('mod') }}">
+          <button class="btn btn-sm btn-outline-danger" type="submit">Delete torrent</button>
+        </form>
+
+        {% if item.user_id %}
+          <form method="post" action="{{ url_for('ban_user') }}" data-confirm="Ban {{ item.uploader }}?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ here }}">
+            <input type="hidden" name="username" value="{{ item.uploader }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">Ban uploader</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="comment text-secondary">No open reports.</div>
+  {% endfor %}
+
+  {% if reports.pages > 1 %}
+    <div class="p-2 d-flex justify-content-between">
+      {% if reports.has_prev %}<a href="{{ url_for('mod', page=reports.prev_num) }}">&laquo; Older</a>{% else %}<span></span>{% endif %}
+      {% if reports.has_next %}<a href="{{ url_for('mod', page=reports.next_num) }}">Newer &raquo;</a>{% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="panel mb-3">
+  <div class="panel-head">Recent comments</div>
+  {% for comment in comments %}
+    <div class="comment d-flex gap-2 align-items-start">
+      <div class="flex-grow-1">
+        <strong class="accent">{{ comment.author.username }}</strong>
+        <a class="small ms-2" href="{{ url_for('view', item_id=comment.torrent_id, _anchor='comments') }}">torrent #{{ comment.torrent_id }}</a>
+        <div class="prewrap">{{ comment.body }}</div>
+      </div>
+      <form method="post" action="{{ url_for('delete_comment', comment_id=comment.id) }}" data-confirm="Delete this comment?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ here }}">
+        <button class="icon-link-btn" type="submit" title="Delete comment" aria-label="Delete comment"><i class="bi bi-trash"></i></button>
+      </form>
+    </div>
+  {% else %}
+    <div class="comment text-secondary">No comments yet.</div>
+  {% endfor %}
+</div>
+
+<div class="panel">
+  <div class="panel-head">Bans</div>
+  <form method="post" action="{{ url_for('ban_user') }}" class="p-3 d-flex gap-2" data-confirm="Ban this user?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ here }}">
+    <input class="form-control form-control-sm w-auto" name="username" maxlength="32" placeholder="Username" aria-label="Username" required>
+    <button class="btn btn-sm btn-outline-danger" type="submit">Ban</button>
+  </form>
+  {% for user in banned %}
+    <div class="comment d-flex justify-content-between">
+      <span>{{ user.username }}</span>
+      <form method="post" action="{{ url_for('ban_user') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ here }}">
+        <input type="hidden" name="username" value="{{ user.username }}">
+        <button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="unban">Unban</button>
+      </form>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Log in or register{% endblock %}
+
+{% block content %}
+<div class="panel auth-panel mx-auto">
+  <div class="panel-head d-flex gap-3">
+    <a href="{{ url_for('auth', mode='login') }}" class="auth-tab {% if mode == 'login' %}active{% endif %}" data-auth-show="login">Log in</a>
+    <a href="{{ url_for('auth', mode='register') }}" class="auth-tab {% if mode == 'register' %}active{% endif %}" data-auth-show="register">Register</a>
+  </div>
+
+  <form method="post" action="{{ url_for('auth') }}" class="p-3 {% if mode != 'login' %}d-none{% endif %}" data-auth-form="login">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mode" value="login">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label class="form-label" for="login-username">Username</label>
+    <input class="form-control mb-2" id="login-username" name="username" maxlength="32" autocomplete="username"
+           value="{{ username if mode == 'login' else '' }}" required>
+    <label class="form-label" for="login-password">Password</label>
+    <input class="form-control mb-3" id="login-password" type="password" name="password" maxlength="128"
+           autocomplete="current-password" required>
+    <button class="btn btn-accent w-100" type="submit">Log in</button>
+  </form>
+
+  <form method="post" action="{{ url_for('auth') }}" class="p-3 {% if mode != 'register' %}d-none{% endif %}" data-auth-form="register">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mode" value="register">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label class="form-label" for="register-username">Username</label>
+    <input class="form-control mb-2" id="register-username" name="username" minlength="3" maxlength="32"
+           pattern="[A-Za-z0-9_\-]+" autocomplete="username"
+           value="{{ username if mode == 'register' else '' }}" required>
+    <label class="form-label" for="register-password">Password</label>
+    <input class="form-control mb-2" id="register-password" type="password" name="password" minlength="8"
+           maxlength="128" autocomplete="new-password" required>
+    <label class="form-label" for="register-confirm">Confirm password</label>
+    <input class="form-control mb-3" id="register-confirm" type="password" name="confirm" minlength="8"
+           maxlength="128" autocomplete="new-password" required>
+    <button class="btn btn-accent w-100" type="submit">Create account</button>
+  </form>
+</div>
+{% endblock %}

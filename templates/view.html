@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+
+{% block content %}
+{% set tint = {"trusted": "bg-success-subtle", "remake": "bg-danger-subtle", "batch": "bg-warning-subtle"} %}
+{% set is_mod = g.get('user') and g.user.is_mod %}
+{% set here = url_for('view', item_id=item.id) %}
+
+<div class="panel mb-3">
+  <div class="panel-head text-break rounded-top {{ tint.get(item.status, '') }}">{{ item.title }}</div>
+  <div class="p-3">
+    <div class="row meta-list">
+      <div class="col-md-6">
+        <dl class="row mb-0">
+          <dt class="col-4">Category</dt>
+          <dd class="col-8"><a href="{{ url_for('index', cat=item.category) }}">{{ categories.get(item.category, item.category) }}</a></dd>
+          <dt class="col-4">Submitter</dt>
+          <dd class="col-8 {{ 'text-success' if item.user and item.user.is_trusted }}">{{ item.uploader }}</dd>
+          <dt class="col-4">File size</dt>
+          <dd class="col-8">{{ item.size|human_size }}</dd>
+        </dl>
+      </div>
+      <div class="col-md-6">
+        <dl class="row mb-0">
+          <dt class="col-4">Date</dt>
+          <dd class="col-8">{{ item.created_at|localtime(true) }}</dd>
+          <dt class="col-4">Seeders</dt>
+          <dd class="col-8 text-success">{{ item.seeders }}</dd>
+          <dt class="col-4">Leechers</dt>
+          <dd class="col-8 text-danger">{{ item.leechers }}</dd>
+          <dt class="col-4">Downloads</dt>
+          <dd class="col-8">{{ item.downloads }}</dd>
+          <dt class="col-4">Info hash</dt>
+          <dd class="col-8 text-break"><code>{{ item.info_hash }}</code></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="panel-foot d-flex flex-wrap gap-2">
+    <a class="btn btn-sm btn-accent" href="{{ url_for('download', item_id=item.id) }}"><i class="bi bi-download"></i> Download torrent</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ item.magnet }}"><i class="bi bi-magnet"></i> Magnet</a>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-copy="{{ item.magnet }}"><i class="bi bi-clipboard"></i> Copy magnet</button>
+    <button type="button" class="btn btn-sm btn-outline-warning ms-auto" data-bs-toggle="modal" data-bs-target="#report-modal">
+      <i class="bi bi-flag"></i> Report
+    </button>
+    {% if g.get('user') and (g.user.id == item.user_id or is_mod) %}
+      <form method="post" action="{{ url_for('delete', item_id=item.id) }}"
+            data-confirm="Delete this torrent and all its comments?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Delete</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if is_mod %}
+  <div class="panel-foot d-flex flex-wrap align-items-center gap-2">
+    <span class="text-secondary"><i class="bi bi-shield-check"></i> Moderation</span>
+    <form method="post" action="{{ url_for('set_status', item_id=item.id) }}" class="d-flex gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ here }}">
+      <select class="form-select form-select-sm w-auto" name="status" aria-label="Status">
+        {% for slug, label in statuses.items() %}
+          <option value="{{ slug }}" {% if item.status == slug %}selected{% endif %}
+                  {% if slug == 'trusted' and not item.user_id %}disabled{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" type="submit">Set status</button>
+    </form>
+    {% if item.user and not item.user.is_mod %}
+      <form method="post" action="{{ url_for('ban_user') }}" data-confirm="Ban {{ item.uploader }}?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ here }}">
+        <input type="hidden" name="username" value="{{ item.uploader }}">
+        <button class="btn btn-sm btn-outline-danger" type="submit">Ban uploader</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if item.description %}
+<div class="panel mb-3">
+  <div class="p-3 prewrap">{{ item.description }}</div>
+</div>
+{% endif %}
+
+<div class="panel mb-3">
+  <button class="panel-head panel-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#files"
+          aria-expanded="false" aria-controls="files">
+    <i class="bi bi-folder2-open"></i> File list ({{ file_count }}) <i class="bi bi-chevron-down float-end"></i>
+  </button>
+  <div class="collapse" id="files">
+    <ul class="file-list">
+      {% for path, size in files %}
+        <li><span class="text-break"><i class="bi bi-file-earmark"></i> {{ path }}</span><span class="text-secondary text-nowrap">{{ size|human_size }}</span></li>
+      {% endfor %}
+      {% if file_count > files|length %}
+        <li class="text-secondary">{{ file_count - files|length }} more files not shown.</li>
+      {% endif %}
+    </ul>
+  </div>
+</div>
+
+<div class="panel" id="comments">
+  <div class="panel-head">Comments ({{ comments|length }})</div>
+  {% for comment in comments %}
+    <div class="comment">
+      <div class="small d-flex flex-wrap align-items-center gap-2">
+        <strong class="accent">{{ comment.author.username }}</strong>
+        {% if comment.user_id == item.user_id %}<span class="badge text-bg-secondary">uploader</span>{% endif %}
+        <span class="text-secondary">{{ comment.created_at|localtime(true) }}</span>
+        {% if is_mod %}
+          <form method="post" action="{{ url_for('delete_comment', comment_id=comment.id) }}" class="ms-auto"
+                data-confirm="Delete this comment?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ here }}">
+            <button class="icon-link-btn" type="submit" title="Delete comment" aria-label="Delete comment"><i class="bi bi-trash"></i></button>
+          </form>
+          {% if not comment.author.is_mod %}
+            <form method="post" action="{{ url_for('ban_user') }}" data-confirm="Ban {{ comment.author.username }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="{{ here }}">
+              <input type="hidden" name="username" value="{{ comment.author.username }}">
+              <button class="icon-link-btn" type="submit" title="Ban user" aria-label="Ban user"><i class="bi bi-person-x"></i></button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="prewrap">{{ comment.body }}</div>
+    </div>
+  {% else %}
+    <div class="comment text-secondary">No comments yet.</div>
+  {% endfor %}
+
+  <div class="p-3">
+    {% if g.get('user') %}
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea class="form-control mb-2" name="body" rows="3" maxlength="1000" placeholder="Write a comment" aria-label="Comment" required>{{ draft }}</textarea>
+        <button class="btn btn-sm btn-accent" type="submit">Post comment</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('auth', next=request.path) }}">Log in</a> to comment.
+    {% endif %}
+  </div>
+</div>
+
+<div class="modal fade" id="report-modal" tabindex="-1" aria-labelledby="report-title" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content panel" method="post" action="{{ url_for('report', item_id=item.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header">
+        <h2 class="modal-title fs-6" id="report-title">Report torrent</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label" for="reason">What is wrong with this torrent?</label>
+        <textarea class="form-control" id="reason" name="reason" rows="4" minlength="3" maxlength="500" required></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-accent">Send report</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+
+{% block content %}
+<div class="panel upload-panel mx-auto">
+  <div class="panel-head">Upload torrent</div>
+  <form method="post" enctype="multipart/form-data" class="p-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% if not g.get('user') %}
+      <p class="text-warning">
+        You are not logged in and are uploading anonymously. You won't be able to delete this upload.
+      </p>
+    {% endif %}
+    <p class="text-secondary">
+      Public trackers are added automatically, except to private torrents.
+      {% if g.get('user') and g.user.is_trusted %}<span class="text-success">You are a trusted uploader.</span>{% endif %}
+    </p>
+
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label" for="torrent">Torrent file (max 2 MiB)</label>
+        <input class="form-control" type="file" id="torrent" name="torrent" accept=".torrent"
+               data-max-bytes="{{ config.MAX_CONTENT_LENGTH - 32768 }}" required>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="title">Display name (optional)</label>
+        <input class="form-control" id="title" name="title" maxlength="255"
+               placeholder="Leave empty to use the torrent name" value="{{ request.form.get('title', '') }}">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="category">Category</label>
+        <select class="form-select" id="category" name="category" required>
+          <option value="">Choose a category</option>
+          {% for slug, label in categories.items() %}
+            <option value="{{ slug }}" {% if request.form.get('category') == slug %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-12">
+        <div class="form-label">Torrent flags</div>
+        <div class="d-flex flex-wrap gap-2">
+          <input type="checkbox" class="btn-check" id="is_remake" name="is_remake" value="1"
+                 {% if request.form.get('is_remake') %}checked{% endif %}>
+          <label class="btn btn-sm btn-outline-danger flag" for="is_remake"
+                 title="A re-encode or repack of another release">
+            <i class="bi bi-square"></i><i class="bi bi-check-square"></i> Remake
+          </label>
+
+          <input type="checkbox" class="btn-check" id="is_batch" name="is_batch" value="1"
+                 {% if request.form.get('is_batch') %}checked{% endif %}>
+          <label class="btn btn-sm btn-outline-warning flag" for="is_batch"
+                 title="A complete season or collection">
+            <i class="bi bi-square"></i><i class="bi bi-check-square"></i> Batch
+          </label>
+        </div>
+      </div>
+
+      <div class="col-12">
+        <label class="form-label" for="description">Description (optional)</label>
+        <textarea class="form-control" id="description" name="description" rows="12" maxlength="4000">{{ request.form.get('description', '') }}</textarea>
+      </div>
+
+      <div class="col-12">
+        <button class="btn btn-accent" type="submit"><i class="bi bi-upload"></i> Upload</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

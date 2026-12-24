@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }}{% endblock %}
+
+{% block content %}
+<div class="panel form-panel mx-auto text-center p-4">
+  <h1 class="h3 accent">{{ code }} · {{ title }}</h1>
+  <p class="text-secondary">{{ message }}</p>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('index') }}">Back to torrents</a>
+</div>
+{% endblock %}
