@@ -73,7 +73,7 @@ SQLite `FTS5` virtual tables and triggers are SQLite-specific. When switching to
 - Skip creating the `item_fts` virtual table and SQLite triggers during startup in `database.py`.
 - Create a `GIN` index on the `item` table in PostgreSQL:
   ```sql
-  CREATE INDEX idx_item_title_fts ON item USING GIN (to_tsvector('simple', titlu));
+  CREATE INDEX idx_item_title_fts ON item USING GIN (to_tsvector('simple', title));
   ```
 - Update the search query filter to use PostgreSQL's `websearch_to_tsquery` (which natively supports `"exact phrases"`, `OR`, and `-exclusions`):
   ```python
