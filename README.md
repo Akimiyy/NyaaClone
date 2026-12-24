@@ -93,3 +93,7 @@ python tracker_scraper.py
 ## License
 
 MIT License
+
+# Preview
+
+[Link to Preview](https://github.com/Akimiyy/NyaaClone/blob/master/preview/1.png)
